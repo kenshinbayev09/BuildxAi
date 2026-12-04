@@ -1,0 +1,14 @@
+{
+  "name": "buildxai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BuildxAi — қимылмен құрылыс және ЖИ-смета (Innofest Qyzylorda 2026)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "python -m http.server 8000"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

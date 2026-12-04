@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BuildxAi — қимылмен құрылыс және ЖИ-смета</title>
+<meta name="description" content="Веб-қосымша: кезең-кезеңімен 3D құрылыс, камера арқылы қимылмен басқару және сметаның ЖИ-агенті. Innofest Qyzylorda 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script>
+  // Қосымша іске қосылмаса — себебін экранда көрсету
+  (function () {
+    function show(msg) {
+      var d = document.getElementById('bootErr');
+      if (!d) { d = document.createElement('div'); d.id = 'bootErr'; d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:99;max-width:720px;background:#2a0f0f;color:#fecaca;border:2px solid #ef4444;border-radius:12px;padding:12px 16px;font:600 14px system-ui'; document.body && document.body.appendChild(d); }
+      d.textContent = 'Іске қосу қатесі: ' + msg + ' — осы мәтінді жіберіңіз.';
+    }
+    window.addEventListener('error', function (e) { show((e.message || 'белгісіз қате') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '')); });
+    window.addEventListener('unhandledrejection', function (e) { show(String(e.reason && e.reason.message || e.reason)); });
+  })();
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<!-- Заставка: кран «Ai» сөзін «Buildx» жанына қояды -->
+<div id="intro" class="intro">
+  <svg viewBox="0 0 800 420" class="introSvg" aria-label="BuildxAi">
+    <defs>
+      <linearGradient id="ig" x1="0" x2="1"><stop offset="0" stop-color="#c6ff3d"/><stop offset="1" stop-color="#39d98a"/></linearGradient>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <line x1="60" y1="302" x2="740" y2="302" stroke="#2a2f28" stroke-width="3"/>
+    <!-- кран -->
+    <g class="crane" stroke="#c6ff3d" stroke-width="3" fill="none">
+      <path d="M655 302 L655 60 M671 302 L671 60 M655 300 L671 270 M671 270 L655 240 M655 240 L671 210 M671 210 L655 180 M655 180 L671 150 M671 150 L655 120 M655 120 L671 90 M671 90 L655 60"/>
+      <path d="M170 60 L760 60 M170 72 L760 72 M200 60 L215 72 L245 60 L275 72 L305 60 L335 72 L365 60 L395 72 L425 60 L455 72 L485 60 L515 72 L545 60 L575 72 L605 60 L635 72 L665 60 L695 72 L725 60 L755 72"/>
+      <path d="M663 60 L663 22 M663 22 L200 60 M663 22 L760 60" stroke-width="1.6" opacity=".7"/>
+      <rect x="712" y="74" width="40" height="26" fill="#c6ff3d" stroke="none" opacity=".9"/>
+      <rect x="628" y="74" width="26" height="22" rx="3" fill="#0f140d"/>
+    </g>
+    <g class="trolley"><rect x="-14" y="72" width="28" height="9" rx="2" fill="#c6ff3d"/>
+      <rect class="cable" x="-1.2" y="81" width="2.4" height="1" fill="#c6ff3d"/>
+      <g class="hook"><rect x="-11" y="0" width="22" height="12" rx="3" fill="#c6ff3d"/><path d="M0 12 L0 20 Q0 28 -7 26" stroke="#c6ff3d" stroke-width="3" fill="none"/></g>
+    </g>
+    <text x="118" y="292" class="word">Buildx</text>
+    <g class="ai"><text x="0" y="0" class="word aiw" filter="url(#glow)">Ai</text></g>
+    <text x="400" y="352" class="tag" text-anchor="middle">Қимылмен құрылыс · ЖИ-смета · Қызылорданың нақты картасы</text>
+  </svg>
+  <button id="introStart" class="introBtn">▶ Бастау</button>
+  <button id="introSkip" class="introSkip">Өткізіп жіберу</button>
+  <p class="introHint">дыбыспен · Innofest Qyzylorda 2026</p>
+</div>
+<header class="top">
+  <a class="brand" href="landing.html" title="Жоба туралы (лендинг)" style="color:inherit;text-decoration:none"><i class="logo"></i>Buildx<span>Ai</span> <small>beta</small></a>
+  <div class="topbtns">
+    <button class="ghost" id="btnSound" title="Дыбысты қосу/өшіру">🔊</button>
+    <button class="ghost" id="btnNight" title="Түн / күн (N пернесі)">🌙</button>
+    <button class="ghost" id="btnOrbit" title="Камера ғимаратты баяу айналады">Айналу</button>
+    <button class="ghost" id="btnPresent" title="Тек 3D (P пернесі)">Презентация</button>
+    <button class="ghost" id="btnQr" title="QR-код: жоба жазылар алқасының телефонында ашылады">QR</button>
+    <button class="ghost" id="btnVideo" title="10 кезеңнің бейнесін жазып, жүктеу">🎬 Бейне</button>
+    <button class="ghost" id="btnShare" title="Жобаның сілтемесін көшіру">Сілтеме</button>
+    <button class="ghost" id="btnShot" title="3D суретін сақтау">Сурет</button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Баптаулар -->
+  <aside class="panel" id="settings">
+    <h2>Учаске және ғимарат</h2>
+    <div class="seg" id="types">
+      <button data-t="house">Үй</button>
+      <button data-t="complex">ТҮК</button>
+      <button data-t="tower">Зәулім үй</button>
+    </div>
+    <label>Учаске ені <b id="wV"></b> м<input type="range" id="w" min="14" max="50" step="1"></label>
+    <label>Учаске ұзындығы <b id="lV"></b> м<input type="range" id="l" min="14" max="50" step="1"></label>
+    <label>Қабат саны <b id="fV"></b><input type="range" id="f" step="1"></label>
+    <label>Алаңдағы жұмысшылар <b id="crewV"></b> адам<input type="range" id="crew" min="2" max="60" step="1"></label>
+    <p class="hint" id="footHint"></p>
+
+    <h2>Карта</h2>
+    <div class="seg" id="mapSeg"><button data-m="real">Нақты (OSM)</button><button data-m="mock" class="on">Макет</button></div>
+    <p class="hint" id="mapStatus">Нақты карта OpenStreetMap-тен автоматты түрде жүктеледі (интернет қажет).</p>
+    <div class="row">
+      <button class="ghost" id="btnMapSave" disabled title="Офлайн көрсету үшін карта деректерін сақтау">Картаны сақтау</button>
+      <label class="file">Карта файлы<input type="file" id="mapFile" accept=".json"></label>
+    </div>
+
+    <h2>Сахнадағы ауа райы</h2>
+    <div class="seg" id="wxSeg">
+      <button data-w="auto">Авто</button><button data-w="clear">Ашық</button><button data-w="cloudy">Бұлт</button><button data-w="rain">Жаңбыр</button><button data-w="snow">Қар</button>
+    </div>
+    <p class="hint">«Авто» — Қызылордадағы қазіргі ауа райы (Open-Meteo).</p>
+
+    <h2>Тәулік уақыты</h2>
+    <div class="seg" id="todSeg">
+      <button data-d="auto">Авто</button><button data-d="day">Күндіз</button><button data-d="evening">Кеш</button><button data-d="night">Түн</button>
+    </div>
+    <p class="hint" id="todHint">Кешке және түнде көше шамдары, прожекторлар мен терезелер жанады.</p>
+
+    <h2>Смета</h2>
+    <textarea id="smeta" rows="6" placeholder="Сметаны қойыңыз немесе .txt/.csv файлын жүктеңіз: ғимарат түрі, қабат саны, учаске өлшемі, материал бағалары"></textarea>
+    <div class="row">
+      <label class="file">Файл<input type="file" id="smetaFile" accept=".txt,.csv"></label>
+      <button class="ghost" id="btnSample">Үлгі</button>
+      <button id="btnParse">Талдау</button>
+    </div>
+    <p class="hint" id="parsed"></p>
+
+    <h2>Бағалар, ₸ <span class="tag">бағдар</span></h2>
+    <div class="prices">
+      <label>Цемент, 50 кг қап<input type="number" data-p="cement" min="0"></label>
+      <label>Бетон, м³<input type="number" data-p="concrete" min="0"></label>
+      <label>Арматура, т<input type="number" data-p="rebar" min="0"></label>
+      <label>Кірпіш, дана<input type="number" data-p="brick" min="0"></label>
+      <label>Газоблок, дана<input type="number" data-p="block" min="0"></label>
+      <label>Терезе, дана<input type="number" data-p="window" min="0"></label>
+    </div>
+    <label>«Егер» сценарийі: баға өсімі <b id="infV">0</b> %<input type="range" id="inf" min="-10" max="40" step="1" value="0"></label>
+
+    <h2>Қимылдар</h2>
+    <ul class="gest">
+      <li>👌 <b>Шымшу</b> — келесі кезең</li>
+      <li>✋ <b>Алақан</b> солға/оңға — айналдыру</li>
+      <li>🙌 <b>Екі қол</b> алшақтату/жақындату — масштаб, «руль» сияқты бұру — айналдыру</li>
+      <li>✌️ <b>Екі саусақ</b> 1 сек — түн / күн</li>
+      <li>✊ <b>Жұдырық</b> 1 сек — кезеңді болдырмау</li>
+      <li>☝️ <b>Сұқ саусақ</b> жоғары/төмен — қабат саны</li>
+      <li>👍 <b>Лайк</b> 1 сек — автоқұрылыс / тоқтату</li>
+      <li>🤟 <b>Үш саусақ</b> 1 сек — ғимарат түрін ауыстыру</li>
+      <li>🤘 <b>«Ешкі»</b> 1 сек — презентация режимі</li>
+    </ul>
+    <p class="hint">Картада: тінтуірдің сол батырмасы — жылжыту, оң батырмасы — айналдыру, дөңгелек — жақындату. Пернетақта: WASD — жылжыту, Q/E — бұру, → келесі кезең, ← артқа, P — презентация, N — түн/күн.</p>
+  </aside>
+
+  <!-- 3D -->
+  <section class="stage">
+    <div id="view"></div>
+    <div class="stageCard" id="stageCard">
+      <span class="tag" id="stageNum"></span>
+      <h1 id="stageName"></h1>
+      <div class="prog"><i id="stageProg"></i></div>
+      <p id="stageDesc"></p>
+    </div>
+    <div class="matCard" id="matCard">
+      <span class="tag">КЕЗЕҢ МАТЕРИАЛЫ</span>
+      <canvas id="matCanvas"></canvas>
+      <b id="matName"></b>
+      <p id="matSpec"></p>
+      <p class="matCost" id="matCost"></p>
+    </div>
+    <div class="cam" id="cam">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      <div class="camState" id="camState">Камера өшірулі</div>
+      <button id="btnCam">Камераны қосу</button>
+    </div>
+    <div class="ctrl">
+      <button class="ghost" id="btnPrev" title="Алдыңғы кезең">◀</button>
+      <button id="btnNext">Кезеңді салу ▶</button>
+      <button class="ghost" id="btnPlay" title="Барлығын автоматты түрде салу">Авто</button>
+      <button class="ghost" id="btnReset" title="Қайта бастау">Қайта</button>
+      <button class="ghost" id="btnMap" title="Қызылорда картасы">Карта</button>
+      <button class="ghost" id="btnMats" title="Материалдарды таңдау және нарықтық бағалар">🧱 Материал</button>
+    </div>
+    <div class="matPick" id="matPick" hidden>
+      <div class="mpHead"><b>Материалдарды таңдаңыз</b><button class="ghost objClose" id="mpClose" title="Жабу">✕</button></div>
+      <div id="mpBody"></div>
+      <p class="hint" id="mpSrc"></p>
+    </div>
+    <div class="sunBar" id="sunBar">
+      <span id="sunIcon">☀️</span><input type="range" id="hour" min="0" max="24" step="0.1" value="13"><b id="hourV">13:00</b>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="osmAttr" id="osmAttr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> қатысушылары</div>
+  </section>
+
+  <!-- ЖИ-агент -->
+  <aside class="panel" id="agent">
+    <div class="objCard" id="objCard" hidden>
+      <button class="ghost objClose" id="objClose" title="Жабу">✕</button>
+      <span class="tag" id="objKind"></span>
+      <h3 id="objTitle"></h3>
+      <table class="mats" id="objRows"></table>
+      <div class="objCost"><small>Бүгінгі құрылыс құнының бағасы</small><strong id="objCost"></strong><small id="objRate"></small></div>
+      <ul class="ins" id="objFacts"></ul>
+      <p class="hint" id="objSrc"></p>
+    </div>
+    <h2>Сметаның ЖИ-агенті</h2>
+    <div class="total">
+      <div><small>Материалдар бойынша есеп</small><strong id="tBottom">—</strong></div>
+      <div><small>Ұқсас жобалар бойынша болжам</small><strong id="tModel">—</strong></div>
+    </div>
+    <p class="hint" id="tCompare"></p>
+
+    <button class="ghost csvBtn" id="btnCsv" title="Сметаны Excel-ге арналған CSV файлы ретінде жүктеу">⬇ Сметаны жүктеу (CSV)</button>
+
+    <h3>Түрлерді салыстыру <span class="tag">осы учаскеде</span></h3>
+    <table class="mats cmp" id="cmp"></table>
+
+    <h3>Кезеңдер және құны</h3>
+    <div id="stageCosts"></div>
+
+    <h3>Материалдар</h3>
+    <table class="mats" id="mats"></table>
+
+    <h3>Көміртегі ізі (CO₂) <span class="tag">жасыл құрылыс</span></h3>
+    <div class="co2" id="co2"></div>
+
+    <h3>Жұмыс кестесі</h3>
+    <p class="hint" id="schedTotal"></p>
+    <div id="sched"></div>
+
+    <h3>Ауа райы · Қызылорда</h3>
+    <div id="weather" class="hint">Болжам жүктелуде…</div>
+
+    <h3>Агенттің байқаулары</h3>
+    <ul id="insights" class="ins"></ul>
+    <p class="hint">Бағалар мен іріктеме оқу мақсатында: модель 160 модельденген жобада үйретілген. Нақты қолданар алдында нақты деректермен ауыстыру керек.</p>
+  </aside>
+</main>
+
+<div class="qrModal" id="qrModal" hidden>
+  <div class="qrBox">
+    <button class="ghost objClose" id="qrClose" title="Жабу">✕</button>
+    <h3>Телефонмен сканерлеңіз</h3>
+    <div id="qrImg"></div>
+    <p>Жоба дәл осы күйінде сіздің телефоныңызда ашылады: ғимарат, учаске, кезең және бағалар. Әрі қарай өзіңіз салыңыз!</p>
+    <p class="hint" id="qrNote"></p>
+  </div>
+</div>
+<script src="vendor/qrcode/qrcode.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

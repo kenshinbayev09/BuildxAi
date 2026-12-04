@@ -1,0 +1,360 @@
+:root{
+  --bg:#0a0d0b; --panel:#0f1310; --panel2:#18201a; --ink:#eef5f0; --muted:#b4c6b9; --line:#223027;
+  --accent:#22c55e; --ok:#4ade80; --warn:#facc15; --bad:#f87171; --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;font-size:14px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:#04140a;font-weight:700}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid #2f3d33}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);border-bottom:2px solid var(--accent);height:56px}
+.brand{font-weight:800;font-size:17px;white-space:nowrap}
+.brand span{color:var(--accent)}
+.brand small{font-size:10px;letter-spacing:.08em;border:1px solid var(--line);border-radius:99px;padding:2px 7px;color:var(--muted);margin-left:6px;vertical-align:middle}
+.chips{display:flex;gap:4px;list-style:none;flex:1;overflow-x:auto;scrollbar-width:none}
+.chips li{flex:1 0 auto;font-size:11px;padding:5px 8px;border-radius:99px;background:var(--panel2);color:var(--muted);white-space:nowrap;cursor:pointer;transition:.25s}
+.chips li.done{background:#143220;color:#9ff0bd}
+.chips li.now{background:var(--accent);color:#04140a;font-weight:700}
+.topbtns{display:flex;gap:6px}
+
+.layout{display:grid;grid-template-columns:300px 1fr 340px;height:calc(100vh - 56px)}
+.panel{background:var(--panel);overflow-y:auto;padding:16px}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:18px 0 10px}
+.panel h2:first-child{margin-top:0}
+.panel h3{font-size:13px;margin:18px 0 8px;color:var(--ink)}
+.tag{font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--muted)}
+label{display:block;color:var(--muted);margin:10px 0 0;font-size:13px}
+label b{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent);margin-top:4px}
+input[type=number],textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 9px;font:inherit;margin-top:4px}
+textarea{resize:vertical;font-size:12.5px}
+.row{display:flex;gap:6px;margin-top:8px;align-items:center}
+.row>*{flex:1;text-align:center}
+.file{margin:0;border:1px solid var(--line);border-radius:10px;padding:9px 6px;color:var(--ink);cursor:pointer}
+.file input{display:none}
+.hint{color:var(--muted);font-size:12px;margin-top:6px}
+.seg{display:flex;background:var(--panel2);border-radius:10px;padding:3px}
+.seg button{flex:1;background:transparent;color:var(--muted);padding:8px 4px}
+.seg button.on{background:var(--accent);color:#04140a;font-weight:700}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.prices label{font-size:11.5px}
+.gest{list-style:none;color:var(--muted);font-size:12.5px}
+.gest li{padding:6px 0;border-bottom:1px solid var(--line)}
+.gest b{color:var(--ink)}
+
+.stage{position:relative;overflow:hidden}
+#view{position:absolute;inset:0}
+#view canvas{display:block;width:100%;height:100%}
+.stageCard{position:absolute;left:16px;top:16px;max-width:320px;background:rgba(10,13,11,.9);color:var(--ink);border:1px solid var(--line);backdrop-filter:blur(6px);border-radius:var(--r);padding:16px 18px;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.stageCard h1{font-size:24px;letter-spacing:-.01em;margin:10px 0 0}
+.stripe{height:7px;border-radius:4px;margin:10px 0;background:repeating-linear-gradient(45deg,var(--accent) 0 9px,#0a0d0b 9px 18px)}
+.stageCard p{color:var(--muted);font-size:13px}
+.cam{position:absolute;right:16px;top:16px;width:240px;aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;background:#000;border:2px solid var(--accent);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam video{opacity:.85}
+.camState{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(0,0,0,.65);color:#fff;font-weight:600;border-radius:8px;padding:5px 8px;font-size:12px;text-align:center}
+.camState.act{background:var(--accent);color:#04140a}
+#btnCam{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);white-space:nowrap}
+.cam.on #btnCam{top:auto;bottom:40px;left:auto;right:8px;transform:none;padding:4px 8px;font-size:11px;background:rgba(0,0,0,.65);color:#fff}
+.ctrl{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;background:rgba(10,13,11,.92);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.35);padding:8px;border-radius:14px}
+.ctrl .ghost{border-color:#2f3d33}
+.toast{position:absolute;left:50%;top:18px;transform:translate(-50%,-30px);opacity:0;background:var(--accent);color:#04140a;padding:8px 14px;border-radius:10px;font-weight:600;transition:.3s;pointer-events:none;max-width:80%;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.total{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.total div{background:var(--panel2);border-radius:10px;padding:10px}
+.total small{display:block;color:var(--muted);font-size:11px}
+.total strong{font-size:17px}
+#tModel{color:var(--ok)}
+.sc{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:12.5px;padding:5px 0;color:var(--muted)}
+.sc.done{color:var(--ink)}
+.sc.now{color:var(--accent);font-weight:600}
+.sc .bar{grid-column:1/-1;height:5px;border-radius:3px;background:var(--panel2);overflow:hidden}
+.sc .bar i{display:block;height:100%;background:#2a3b30;transition:width .4s}
+.sc.done .bar i,.sc.now .bar i{background:var(--accent)}
+.mats{width:100%;border-collapse:collapse;font-size:12.5px}
+.mats td{padding:5px 0;border-bottom:1px solid var(--line)}
+.mats td:last-child{text-align:right;color:var(--muted)}
+.sd{display:grid;grid-template-columns:110px 1fr;gap:6px;align-items:center;font-size:11.5px;color:var(--muted);margin:3px 0}
+.sd .g{position:relative;height:10px;background:var(--panel2);border-radius:3px}
+.sd .g i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--accent)}
+.sd .g i.w{background:#2a3b30}
+.wx{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+.wx div{background:var(--panel2);border-radius:8px;padding:6px 2px;text-align:center;font-size:11px;color:var(--muted)}
+.wx div b{display:block;color:var(--ink);font-size:12px}
+.wx div.risk{outline:1px solid var(--warn)}
+.ins{list-style:none}
+.ins li{font-size:12.5px;padding:7px 0 7px 14px;border-bottom:1px solid var(--line);position:relative}
+.ins li::before{content:"";position:absolute;left:0;top:13px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.ins li.warn::before{background:var(--warn)}
+
+@media (max-width:1100px){
+  .layout{grid-template-columns:1fr;height:auto}
+  .stage{height:68vh;order:-1}
+  .panel{overflow:visible}
+  .top{height:auto;flex-wrap:wrap}
+  .chips{order:3;flex-basis:100%}
+}
+@media (max-width:600px){
+  .cam{width:150px;right:10px;top:10px}
+  #btnCam{padding:7px 9px;font-size:12px}
+  .camState{font-size:10.5px;padding:3px 5px}
+  .stageCard{left:10px;top:10px;max-width:58%;padding:10px 12px}
+  .stageCard h1{font-size:17px}
+  .stageCard p{display:none}
+  .ctrl{bottom:10px;padding:6px;gap:5px}
+  .ctrl button{padding:8px 10px}
+}
+
+/* Презентация режимі: тек 3D */
+body.present .layout{grid-template-columns:1fr}
+body.present .panel{display:none}
+body.present .stage{height:calc(100vh - 56px)}
+.gest .new{font-size:10px;background:var(--accent);color:#04140a;border-radius:99px;padding:1px 6px;margin-left:4px;font-weight:700}
+
+.prog{height:4px;border-radius:3px;background:var(--panel2);margin-top:10px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.stageCard .tag{color:var(--ok);border-color:#2f4a38}
+
+/* Оң панель: ірі қалың қаріп */
+#agent{font-size:15px}
+#agent h2{font-size:14px;color:var(--ok)}
+#agent h3{font-size:16px;font-weight:800;margin-top:22px}
+#agent .total small{font-size:12.5px;font-weight:600}
+#agent .total strong{font-size:21px;font-weight:800}
+#agent .hint{font-size:13.5px;font-weight:600;color:#c9d8cd}
+#agent .sc{font-size:14.5px;font-weight:600;color:#c9d8cd;padding:6px 0}
+#agent .sc.done{color:#fff}
+#agent .sc.now{color:var(--ok);font-weight:800}
+#agent .sc .bar{height:7px}
+#agent .mats{font-size:15px;font-weight:600}
+#agent .mats td:last-child{color:#fff;font-weight:700}
+#agent .mats small{font-size:12.5px}
+#agent .sd{font-size:13px;font-weight:600;color:#c9d8cd;grid-template-columns:130px 1fr}
+#agent .sd .g{height:12px}
+#agent .wx div{font-size:12.5px;font-weight:600}
+#agent .wx div b{font-size:15px}
+#agent .ins li{font-size:14.5px;font-weight:600;line-height:1.45}
+#agent .now{font-size:15px;font-weight:700;margin-bottom:6px}
+#wxSeg button{font-size:12px;padding:8px 2px}
+.ctrl button{font-size:15px}
+
+.osmAttr{display:none;position:absolute;left:12px;bottom:12px;background:rgba(10,13,11,.85);color:var(--muted);font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:8px}
+.osmAttr a{color:var(--ok)}
+#mapSeg button{font-size:12.5px}
+#mapStatus{font-weight:600}
+
+/* Материалдың шағын экраны */
+.matCard{position:absolute;left:16px;top:262px;width:250px;background:rgba(10,13,11,.9);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;backdrop-filter:blur(6px)}
+.matCard canvas{display:block;width:100%;height:130px;margin:8px 0 6px;border-radius:10px;background:radial-gradient(circle at 50% 40%,#1d2b22,#0a0d0b)}
+.matCard b{font-size:15px}
+.matCard p{font-size:12.5px;color:var(--muted);font-weight:600;margin-top:3px}
+.matCard .matCost{color:var(--ok);font-weight:800;font-size:14px}
+.matCard .tag{color:var(--ok);border-color:#2f4a38}
+/* Ғимарат карточкасы */
+.objCard{position:relative;background:var(--panel2);border:1.5px solid var(--accent);border-radius:14px;padding:14px;margin-bottom:16px}
+.objCard h3{margin:8px 0 6px!important;font-size:18px!important}
+.objClose{position:absolute;right:8px;top:8px;padding:3px 9px;font-size:13px}
+.objCost{background:#0f1a13;border-radius:10px;padding:10px;margin:10px 0}
+.objCost small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.objCost strong{display:block;font-size:22px;color:var(--ok);font-weight:800;margin:2px 0}
+#objSrc a{color:var(--ok)}
+@media (max-width:600px){.matCard{display:none}}
+
+/* ================= BuildxAi — Higgsfield AI рухындағы стиль ================= */
+:root{ --bg:#070807; --panel:rgba(16,17,16,.78); --panel2:rgba(255,255,255,.045); --ink:#f4f6f2; --muted:#a3aaa0;
+  --line:rgba(255,255,255,.08); --accent:#c6ff3d; --ok:#c6ff3d; --r:18px; }
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#070807;letter-spacing:-.005em}
+h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+button{border-radius:999px;color:#0b0f05;font-weight:700}
+button.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink)}
+button.ghost:hover{background:rgba(255,255,255,.12)}
+button:not(.ghost):hover{filter:brightness(1.08);box-shadow:0 0 24px rgba(198,255,61,.35)}
+
+.top{background:rgba(7,8,7,.85);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);height:58px}
+.brand{font-size:19px;font-weight:700;display:flex;align-items:center;gap:8px}
+.brand span{color:var(--accent)}
+.brand .logo{width:22px;height:22px;border-radius:7px;background:conic-gradient(from 210deg,#c6ff3d,#39d98a,#0d1a0b,#c6ff3d);box-shadow:0 0 18px rgba(198,255,61,.45)}
+.brand small{border-color:var(--line);color:var(--accent);font-family:Inter}
+.chips li{background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:11px;padding:4px 9px}
+.chips li.done{background:rgba(198,255,61,.12);color:#e6ffb0;border-color:rgba(198,255,61,.25)}
+.chips li.now{background:var(--accent);color:#0b0f05;border-color:var(--accent)}
+
+.layout{height:calc(100vh - 58px)}
+.panel{background:#0b0c0b;border-color:var(--line)}
+.panel h2{color:#7f877c;letter-spacing:.12em;font-size:11.5px}
+#agent h2{color:var(--accent)}
+.seg{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px}
+.seg button{border-radius:999px}
+.seg button.on{background:var(--accent);color:#0b0f05}
+input[type=range]{accent-color:var(--accent)}
+input[type=number],textarea{background:rgba(255,255,255,.04);border-color:var(--line);border-radius:12px}
+.total div,.objCost{background:rgba(255,255,255,.04);border:1px solid var(--line)}
+#tModel,.objCost strong,.matCard .matCost{color:var(--accent)}
+.sc.done .bar i,.sc.now .bar i,.sd .g i,.prog i{background:var(--accent)}
+.ins li::before{background:var(--accent);box-shadow:0 0 8px rgba(198,255,61,.6)}
+.objCard{background:rgba(198,255,61,.04);border:1px solid rgba(198,255,61,.35)}
+
+.stage{background:radial-gradient(1200px 600px at 50% 0%,rgba(198,255,61,.05),transparent 60%)}
+.glass,.stageCard,.matCard,.ctrl,.cam,.osmAttr{background:rgba(14,15,14,.62)!important;backdrop-filter:blur(16px) saturate(1.2);border:1px solid rgba(255,255,255,.09)!important;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+
+/* Кезең — жоғарыдағы жіңішке жолақ */
+.stageCard{left:16px;top:14px;max-width:min(560px,calc(100% - 300px));display:flex;align-items:center;gap:12px;padding:7px 8px 7px 8px;border-radius:999px;pointer-events:auto;cursor:help}
+.stageCard .tag{flex:none;background:var(--accent);color:#0b0f05!important;border:0!important;font-weight:800;font-size:10.5px;padding:4px 10px}
+.stageCard h1{font-size:15px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.stageCard .prog{flex:1 1 110px;min-width:70px;margin:0 6px 0 0;height:4px;background:rgba(255,255,255,.1)}
+.stageCard p,.stageCard .stripe{display:none}
+
+/* Материал терезесі — ықшам, төменірек */
+.matCard{top:auto;bottom:96px;left:16px;width:196px;padding:9px 11px;border-radius:16px}
+.matCard canvas{height:86px;margin:6px 0 4px;border-radius:12px;background:radial-gradient(circle at 50% 40%,rgba(198,255,61,.08),rgba(0,0,0,.35))}
+.matCard .tag{font-size:9.5px;padding:2px 8px;color:var(--accent);border-color:rgba(198,255,61,.3)}
+.matCard b{font-size:13px;display:block;line-height:1.25}
+.matCard p{font-size:11.5px;margin-top:2px}
+.matCard .matCost{font-size:12.5px}
+
+/* Камера және док */
+.cam{width:210px;border-radius:18px;border-width:1px!important}
+.camState{border-radius:999px;font-size:11.5px}
+.ctrl{border-radius:999px;padding:7px;gap:6px;bottom:16px}
+.ctrl button{padding:9px 16px}
+.toast{border-radius:999px;background:var(--accent);color:#0b0f05}
+.osmAttr{border-radius:999px}
+
+@media (max-width:1100px){.stageCard{max-width:calc(100% - 200px)}}
+@media (max-width:600px){.stageCard{max-width:calc(100% - 180px);padding:5px}.stageCard h1{font-size:13px}.stageCard .prog{display:none}.cam{width:140px}}
+.brand{gap:0}
+.brand .logo{margin-right:9px}
+.brand small{margin-left:8px}
+.stageCard h1{flex:0 0 auto;overflow:visible}
+.stageCard .prog{flex:1 1 80px}
+
+/* ===== Заставка ===== */
+.intro{position:fixed;inset:0;z-index:100;background:radial-gradient(900px 500px at 50% 40%,rgba(198,255,61,.08),#050605 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .7s ease}
+.intro.hide{opacity:0;pointer-events:none}
+.introSvg{width:min(900px,94vw);height:auto}
+.introSvg .word{font:700 96px "Space Grotesk",Inter,system-ui,sans-serif;fill:#f4f6f2;letter-spacing:-2px}
+.introSvg .aiw{fill:url(#ig)}
+.introSvg .tag{font:600 17px Inter,system-ui,sans-serif;fill:#a3aaa0;opacity:0}
+.introSvg .crane{opacity:.9}
+.introSvg .trolley{transform:translateX(560px)}
+.introSvg .cable{transform-origin:0 81px;transform:scaleY(40)}
+.introSvg .hook{transform:translateY(121px)}
+.introSvg .ai{transform:translate(526px,230px)}
+.introBtn{margin-top:18px;font-size:17px;padding:13px 30px}
+.introSkip{position:absolute;right:22px;top:18px;background:transparent;color:#a3aaa0;border:1px solid rgba(255,255,255,.12)}
+.introHint{color:#6f776c;font-size:12.5px;margin-top:12px;font-weight:600}
+.intro.play .introBtn,.intro.play .introHint{opacity:0;pointer-events:none;transition:opacity .3s}
+/* Уақыт 3,4 с: жеткізу → түсіру → ажырату → ілгекті көтеру → жазу */
+.intro.play .trolley{animation:trolley 3.4s ease-in-out forwards}
+.intro.play .cable{animation:cable 3.4s ease-in-out forwards}
+.intro.play .hook{animation:hook 3.4s ease-in-out forwards}
+.intro.play .ai{animation:ai 3.4s ease-in-out forwards}
+.intro.play .tag{animation:tag 3.4s ease forwards}
+@keyframes trolley{0%,15%{transform:translateX(560px)}47%,100%{transform:translateX(458px)}}
+@keyframes cable{0%,47%{transform:scaleY(40)}68%,72%{transform:scaleY(130)}92%,100%{transform:scaleY(25)}}
+@keyframes hook{0%,47%{transform:translateY(121px)}68%,72%{transform:translateY(211px)}92%,100%{transform:translateY(106px)}}
+@keyframes ai{0%,15%{transform:translate(526px,230px)}47%{transform:translate(424px,230px)}68%,100%{transform:translate(424px,292px)}}
+@keyframes tag{0%,80%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+#btnSound{padding:9px 12px}
+.intro{background:radial-gradient(900px 500px at 50% 40%,rgba(198,255,61,.09),transparent 65%),#050605}
+
+/* ===== v3: минимализм — жоғарғы кезең чиптері алынды, төменгі док кішірек және төменірек ===== */
+.top{justify-content:space-between}
+.topbtns{margin-left:auto}
+.topbtns button{padding:7px 13px;font-size:13px}
+.topbtns button.on{background:var(--accent);color:#0b0f05;border-color:var(--accent)}
+.ctrl{bottom:8px;padding:4px;gap:4px}
+.ctrl button{padding:6px 12px;font-size:12.5px;line-height:1.2}
+.ctrl #btnNext{padding:6px 15px}
+.matCard{bottom:62px}
+.osmAttr{bottom:10px;left:10px;font-size:10.5px}
+#todSeg button{font-size:12px;padding:8px 2px}
+.csvBtn{width:100%;margin:10px 0 2px;font-size:13px}
+@media (max-width:600px){.ctrl{bottom:6px}.ctrl button{padding:6px 9px;font-size:12px}.topbtns button{padding:6px 9px;font-size:12px}#btnOrbit,#btnShot{display:none}}
+
+.cmp tr{cursor:pointer}
+.cmp tr:hover td{color:#fff}
+.cmp tr.on td:first-child{color:var(--accent);font-weight:800}
+#btnNight{padding:7px 11px}
+
+/* CO₂ панелі */
+.co2Top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;background:rgba(198,255,61,.06);border:1px solid rgba(198,255,61,.25);border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.co2Top strong{font-size:22px;font-weight:800;color:var(--accent)}
+.co2Top small{color:var(--muted);font-weight:600;font-size:12.5px;text-align:right}
+/* QR терезесі */
+.qrModal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center}
+.qrModal[hidden]{display:none}
+.qrBox{position:relative;width:min(420px,92vw);background:rgba(16,17,16,.92);border:1px solid rgba(198,255,61,.35);border-radius:24px;padding:22px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.qrBox h3{font-size:20px;margin-bottom:12px}
+#qrImg{background:#fff;border-radius:16px;padding:10px;width:min(320px,80vw);margin:0 auto}
+#qrImg svg{display:block;width:100%;height:auto}
+.qrBox p{color:var(--muted);font-weight:600;margin-top:12px;font-size:13.5px}
+#qrNote{word-break:break-all;font-size:11.5px}
+#btnVideo.rec{background:#ef4444;color:#fff;border-color:#ef4444;animation:recp 1.2s ease-in-out infinite}
+@keyframes recp{50%{box-shadow:0 0 0 6px rgba(239,68,68,.25)}}
+@media (max-width:600px){#btnVideo,#btnQr{display:none}}
+
+/* ===== Материалдарды таңдау терезесі ===== */
+.matPick{position:absolute;left:16px;top:66px;width:min(380px,calc(100% - 32px));max-height:calc(100% - 150px);overflow:auto;background:rgba(14,15,14,.72);backdrop-filter:blur(16px) saturate(1.2);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:12px 12px 8px;box-shadow:0 14px 40px rgba(0,0,0,.45);z-index:5}
+.matPick[hidden]{display:none}
+.mpHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.mpHead b{font-family:"Space Grotesk",Inter,sans-serif;font-size:15px}
+.mpHead .objClose{position:static}
+.mpCat{margin-top:8px}
+.mpCat small{display:block;color:#7f877c;letter-spacing:.1em;text-transform:uppercase;font-size:10.5px;font-weight:700;margin-bottom:5px}
+.mpRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mpItem{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:8px;color:var(--ink);font-weight:500;cursor:pointer;transition:.2s}
+.mpItem:hover{background:rgba(255,255,255,.09)}
+.mpItem.on{border-color:var(--accent);background:rgba(198,255,61,.09);box-shadow:0 0 0 1px rgba(198,255,61,.3) inset}
+.mpItem i{width:100%;height:26px;border-radius:8px;margin-bottom:4px;box-shadow:inset 0 -8px 14px rgba(0,0,0,.25)}
+.mpItem b{font-size:12px;line-height:1.2}
+.mpItem span{font-size:10.5px;color:var(--muted);line-height:1.25}
+.mpItem em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--accent);margin-top:3px}
+.mpItem u{text-decoration:none;font-size:10.5px;font-weight:700;color:var(--muted)}
+.mpItem u.up{color:#fca5a5}.mpItem u.down{color:#86efac}
+#mpSrc{font-size:10.5px;margin-top:8px}#mpSrc a{color:var(--accent)}
+#btnMats.on{background:var(--accent);color:#0b0f05}
+/* ===== Уақыт жүгірткісі ===== */
+.sunBar{position:absolute;right:16px;bottom:10px;display:flex;align-items:center;gap:8px;background:rgba(14,15,14,.62);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.09);border-radius:999px;padding:5px 12px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.sunBar input{width:150px;margin:0;accent-color:#ffd166}
+.sunBar b{font-size:13px;min-width:42px;font-variant-numeric:tabular-nums}
+@media (max-width:1300px){.sunBar{bottom:58px}}
+@media (max-width:600px){.sunBar{right:8px;bottom:52px}.sunBar input{width:100px}.mpRow{grid-template-columns:1fr 1fr 1fr}}
+.ctrl button{white-space:nowrap}
+.sunBar{bottom:auto;top:184px}
+@media (max-width:1300px){.sunBar{bottom:auto;top:184px}}
+@media (max-width:600px){.sunBar{top:auto;bottom:52px;right:8px}}
+
+/* ===== Заставка v2: «Ai» ілгекте тербеліп, ажырап, «Buildx» жанына құлайды (3,8 с) ===== */
+.introSvg .aiw{transform-box:fill-box;transform-origin:50% 0}
+.intro.play .trolley{animation:trolley2 3.8s ease-in-out forwards}
+.intro.play .cable{animation:cable2 3.8s ease-in-out forwards}
+.intro.play .hook{animation:hook2 3.8s ease-in-out forwards}
+.intro.play .ai{animation:ai2 3.8s linear forwards}
+.intro.play .aiw{animation:swing 3.8s linear forwards}
+.intro.play .tag{animation:tag 3.8s ease forwards}
+@keyframes trolley2{0%,12%{transform:translateX(560px)}42%,100%{transform:translateX(458px)}}
+@keyframes cable2{0%,42%{transform:scaleY(40)}58%,62%{transform:scaleY(72)}85%,100%{transform:scaleY(25)}}
+@keyframes hook2{0%,42%{transform:translateY(121px)}58%,62%{transform:translateY(153px)}85%,100%{transform:translateY(106px)}}
+@keyframes ai2{
+  0%,12%{transform:translate(526px,230px);animation-timing-function:ease-in-out}
+  42%{transform:translate(424px,230px);animation-timing-function:ease-in-out}
+  58%,62%{transform:translate(424px,262px);animation-timing-function:cubic-bezier(.55,0,1,.45)}
+  70%{transform:translate(424px,292px);animation-timing-function:ease-out}
+  75%{transform:translate(424px,283px);animation-timing-function:ease-in}
+  80%,100%{transform:translate(424px,292px)}}
+@keyframes swing{
+  0%,12%{transform:rotate(0)}20%{transform:rotate(9deg)}28%{transform:rotate(-8deg)}36%{transform:rotate(7deg)}42%{transform:rotate(-6deg)}
+  48%{transform:rotate(5deg)}54%{transform:rotate(-4deg)}58%{transform:rotate(3deg)}62%{transform:rotate(-2deg)}
+  70%{transform:rotate(13deg)}75%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}86%,100%{transform:rotate(0)}}
+
+/* Тәулік уақыты слайдері — картаның үстіңгі панелінде, кезең жолағының оң жағында */
+.stageCard{max-width:min(520px,calc(100% - 560px))}
+.sunBar{top:16px;bottom:auto;right:244px;left:auto}
+@media (max-width:1300px){.sunBar{top:16px;bottom:auto}}
+@media (max-width:1100px){.stageCard{max-width:calc(100% - 250px)}.sunBar{top:64px;right:auto;left:16px}}
+@media (max-width:600px){.sunBar{top:auto;bottom:52px;left:auto;right:8px}}
