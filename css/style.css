@@ -285,18 +285,9 @@ input[type=number],textarea{background:rgba(255,255,255,.04);border-color:var(--
 .co2Top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;background:rgba(198,255,61,.06);border:1px solid rgba(198,255,61,.25);border-radius:14px;padding:10px 12px;margin-bottom:6px}
 .co2Top strong{font-size:22px;font-weight:800;color:var(--accent)}
 .co2Top small{color:var(--muted);font-weight:600;font-size:12.5px;text-align:right}
-/* QR терезесі */
-.qrModal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center}
-.qrModal[hidden]{display:none}
-.qrBox{position:relative;width:min(420px,92vw);background:rgba(16,17,16,.92);border:1px solid rgba(198,255,61,.35);border-radius:24px;padding:22px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-.qrBox h3{font-size:20px;margin-bottom:12px}
-#qrImg{background:#fff;border-radius:16px;padding:10px;width:min(320px,80vw);margin:0 auto}
-#qrImg svg{display:block;width:100%;height:auto}
-.qrBox p{color:var(--muted);font-weight:600;margin-top:12px;font-size:13.5px}
-#qrNote{word-break:break-all;font-size:11.5px}
 #btnVideo.rec{background:#ef4444;color:#fff;border-color:#ef4444;animation:recp 1.2s ease-in-out infinite}
 @keyframes recp{50%{box-shadow:0 0 0 6px rgba(239,68,68,.25)}}
-@media (max-width:600px){#btnVideo,#btnQr{display:none}}
+@media (max-width:600px){#btnVideo{display:none}}
 
 /* ===== Материалдарды таңдау терезесі ===== */
 .matPick{position:absolute;left:16px;top:66px;width:min(380px,calc(100% - 32px));max-height:calc(100% - 150px);overflow:auto;background:rgba(14,15,14,.72);backdrop-filter:blur(16px) saturate(1.2);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:12px 12px 8px;box-shadow:0 14px 40px rgba(0,0,0,.45);z-index:5}
@@ -358,3 +349,32 @@ input[type=number],textarea{background:rgba(255,255,255,.04);border-color:var(--
 @media (max-width:1300px){.sunBar{top:16px;bottom:auto}}
 @media (max-width:1100px){.stageCard{max-width:calc(100% - 250px)}.sunBar{top:64px;right:auto;left:16px}}
 @media (max-width:600px){.sunBar{top:auto;bottom:52px;left:auto;right:8px}}
+
+/* Экспорт батырмалары, инвестор карточкасы, басылатын кезеңдер */
+.expRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.expRow .csvBtn{margin:10px 0 2px}
+#invest .total{margin-bottom:6px}#invest table{margin-top:4px}
+.invIn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px}
+.invIn input{width:120px;text-align:right}
+#stageCosts .sc[data-s]{cursor:pointer}#stageCosts .sc[data-s]:hover span{color:#fff}
+#btnVoice.on{background:var(--accent);color:#111;animation:vpulse 1.2s infinite}
+@keyframes vpulse{50%{box-shadow:0 0 0 6px rgba(198,255,61,.25)}}
+/* Жоғарғы сол жақ: кезең карточкасы, астында — күн жүгірткісі (бір-бірін жаппайды) */
+.stageCard{max-width:calc(100% - 270px)}
+.stageCard h1{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sunBar{top:62px;bottom:auto;left:16px;right:auto}
+@media (max-width:1300px){.sunBar{top:62px;bottom:auto}}
+@media (max-width:1100px){.stageCard{max-width:calc(100% - 250px)}.sunBar{top:62px;left:16px;right:auto}}
+@media (max-width:600px){.stageCard{max-width:calc(100% - 160px)}.sunBar{top:auto;bottom:52px;left:auto;right:8px}}
+.stageCard .prog{flex:0 0 90px;min-width:0}
+.stageCard h1{flex:0 1 auto}
+/* Телефон: жоғарғы батырмалар жолы көрінеді, төменгі басқару панелі экраннан шықпайды */
+@media (max-width:600px){
+  .top{height:auto;flex-wrap:wrap;row-gap:6px;padding:8px 10px}
+  .topbtns{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:2px}
+  .topbtns::-webkit-scrollbar,.ctrl::-webkit-scrollbar{display:none}
+  .topbtns button{flex:none}
+  .ctrl{left:6px;right:6px;transform:none;max-width:calc(100% - 12px);overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+  .ctrl button{flex:none}
+  .expRow{grid-template-columns:1fr}
+}
+#invest .hint a,#agent .hint a{color:var(--accent)}

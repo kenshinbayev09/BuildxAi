@@ -5,7 +5,7 @@ export const CATALOG = [
     id: 'wall', title: 'Қабырға', key: 'wall',
     items: [
       { id: 'brick', name: 'Керамикалық кірпіш', note: 'берік, ұзақ қызмет етеді', price: 120, unit: 'дана', set: { wall: 'brick', prices: { brick: 120 } }, color: '#a94e35' },
-      { id: 'block', name: 'Газоблок D500', note: 'жылы, жеңіл, тез қаланады', price: 1100, unit: 'дана', set: { wall: 'block', prices: { block: 1100 } }, color: '#e6e4dc' },
+      { id: 'block', name: 'Газоблок D500', note: 'жылы, жеңіл, тез қаланады', price: 1000, unit: 'дана', set: { wall: 'block', prices: { block: 1000 } }, color: '#e6e4dc' },
       { id: 'cinder', name: 'Шлакоблок', note: 'ең арзан, жергілікті', price: 240, unit: 'дана', set: { wall: 'cinder', prices: { cinder: 240 } }, color: '#8f8c86' },
     ],
   },

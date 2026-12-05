@@ -60,10 +60,10 @@
   <a class="brand" href="landing.html" title="Жоба туралы (лендинг)" style="color:inherit;text-decoration:none"><i class="logo"></i>Buildx<span>Ai</span> <small>beta</small></a>
   <div class="topbtns">
     <button class="ghost" id="btnSound" title="Дыбысты қосу/өшіру">🔊</button>
+    <button class="ghost" id="btnVoice" title="Дауыспен басқару (қазақша): «келесі», «артқа», «түн», «күн», «авто», «үй», «кешен», «зәулім», «карта»">🎤</button>
     <button class="ghost" id="btnNight" title="Түн / күн (N пернесі)">🌙</button>
     <button class="ghost" id="btnOrbit" title="Камера ғимаратты баяу айналады">Айналу</button>
     <button class="ghost" id="btnPresent" title="Тек 3D (P пернесі)">Презентация</button>
-    <button class="ghost" id="btnQr" title="QR-код: жоба жазылар алқасының телефонында ашылады">QR</button>
     <button class="ghost" id="btnVideo" title="10 кезеңнің бейнесін жазып, жүктеу">🎬 Бейне</button>
     <button class="ghost" id="btnShare" title="Жобаның сілтемесін көшіру">Сілтеме</button>
     <button class="ghost" id="btnShot" title="3D суретін сақтау">Сурет</button>
@@ -200,12 +200,14 @@
     </div>
     <p class="hint" id="tCompare"></p>
 
-    <button class="ghost csvBtn" id="btnCsv" title="Сметаны Excel-ге арналған CSV файлы ретінде жүктеу">⬇ Сметаны жүктеу (CSV)</button>
+    <div class="row expRow"><button class="ghost csvBtn" id="btnCsv" title="Сметаны Excel-ге арналған CSV файлы ретінде жүктеу">⬇ Смета (CSV)</button><button class="ghost csvBtn" id="btnReport" title="3D суреті, смета, кесте, CO₂ және инвестор есебі бар есеп — басып шығару немесе PDF ретінде сақтау">📄 Есеп (PDF)</button></div>
 
     <h3>Түрлерді салыстыру <span class="tag">осы учаскеде</span></h3>
     <table class="mats cmp" id="cmp"></table>
 
-    <h3>Кезеңдер және құны</h3>
+    <h3>Инвестор үшін <span class="tag">өтелу</span></h3>
+    <div id="invest"></div>
+    <h3>Кезеңдер және құны <span class="tag">басыңыз</span></h3>
     <div id="stageCosts"></div>
 
     <h3>Материалдар</h3>
@@ -227,16 +229,6 @@
   </aside>
 </main>
 
-<div class="qrModal" id="qrModal" hidden>
-  <div class="qrBox">
-    <button class="ghost objClose" id="qrClose" title="Жабу">✕</button>
-    <h3>Телефонмен сканерлеңіз</h3>
-    <div id="qrImg"></div>
-    <p>Жоба дәл осы күйінде сіздің телефоныңызда ашылады: ғимарат, учаске, кезең және бағалар. Әрі қарай өзіңіз салыңыз!</p>
-    <p class="hint" id="qrNote"></p>
-  </div>
-</div>
-<script src="vendor/qrcode/qrcode.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

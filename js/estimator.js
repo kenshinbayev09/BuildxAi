@@ -2,9 +2,9 @@
 // Барлық бағалар — бағдарлы, интерфейсте өзгертіледі.
 
 export const TYPES = {
-  house:   { name: 'Үй',         crew: 8,  floors: [1, 3],   def: 2,  floorH: 3.0, maxFoot: [14, 12], wall: 'brick', slabH: 0.5, pit: 1.5, complexity: 1.0 },
-  complex: { name: 'ТҮК',        crew: 24, floors: [5, 12],  def: 9,  floorH: 3.0, maxFoot: [40, 16], wall: 'block', slabH: 0.8, pit: 3.0, complexity: 1.15 },
-  tower:   { name: 'Зәулім үй',  crew: 40, floors: [16, 40], def: 25, floorH: 3.3, maxFoot: [24, 24], wall: 'block', slabH: 1.2, pit: 8.0, complexity: 1.6 },
+  house:   { name: 'Үй',         crew: 8,  floors: [1, 3],   def: 2,  floorH: 3.0, maxFoot: [14, 12], wall: 'brick', slabH: 0.5, pit: 1.5, frame: 0.18, complexity: 1.0 },
+  complex: { name: 'ТҮК',        crew: 24, floors: [5, 12],  def: 9,  floorH: 3.0, maxFoot: [40, 16], wall: 'block', slabH: 0.8, pit: 3.0, frame: 0.32, complexity: 1.15 },
+  tower:   { name: 'Зәулім үй',  crew: 40, floors: [16, 40], def: 25, floorH: 3.3, maxFoot: [24, 24], wall: 'block', slabH: 1.2, pit: 8.0, frame: 0.38, complexity: 1.6 },
 };
 
 export const STAGES = [
@@ -21,16 +21,25 @@ export const STAGES = [
 ];
 
 export const DEFAULT_PRICES = {
-  cement: 2700,     // ₸, 50 кг қап
+  cement: 3000,     // ₸, 50 кг қап (satu.kz: М400–М450, 2 900–3 300 ₸)
   concrete: 32000,  // ₸, 1 м³ тауарлық бетон
-  rebar: 380000,    // ₸, 1 тонна
+  rebar: 360000,    // ₸, 1 тонна (satu.kz: А500С 350–375 мың ₸)
   brick: 120,       // ₸, 1 дана (керамикалық)
-  block: 1100,      // ₸, 1 газоблок D500
+  block: 1000,      // ₸, 1 газоблок D500 600×300×200 (28 000 ₸/м³ × 0,036 м³)
   window: 85000,    // ₸, 1 терезе
   cinder: 240,      // ₸, 1 шлакоблок 390×190×190
   roof: 2600,       // ₸, 1 м² шатыр жабыны (металл черепица)
   inflation: 0,     // «Егер» сценарийі, %
 };
+
+// Жұмыс бағалары (материал + еңбек, ₸/м²). Калибрлеу: ҚР ҰСБ деректері бойынша Қызылорда облысында
+// 2026 ж. қаңтар–қыркүйекте 1 м² тұрғын үй салудың орташа нақты құны ≈ 214,9 мың ₸ (bes.media, 16.10.2026).
+export const ENG_M2 = 30000;     // инженерлік желілер: су, кәріз, жылыту, электр
+export const FINISH_M2 = 36000;  // ішкі әрлеу: сылақ, еден, бояу
+export const CALIB = { region: 'Қызылорда облысы', perM2: 214900, period: '2026 ж. қаңтар–қыркүйек', src: 'https://bes.media/news/gde-v-kazahstane-dorozhe-stroit-zhile-v-liderah-vostochno-kazahstanskaya-oblast/' };
+
+// Қызылордадағы жаңа үйлердің орташа сату бағасы (инвестор есебі үшін)
+export const MARKET = { perM2: 392323, period: '2026 ж. қыркүйек', name: 'krisha.kz', src: 'https://krisha.kz/content/news/2026/2026-novostroyki-desheveyut-chto-proizoshlo-s-cenami-v-sentyabre' };
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -57,7 +66,7 @@ export function estimate(s, prices = DEFAULT_PRICES) {
   const cx = T.complexity;
 
   const concFound = foot * T.slabH * (s.type === 'house' ? 1 : 1.15);
-  const concFrame = total * 0.14;
+  const concFrame = total * T.frame;            // монолит: жабын + бағаналар, м³ / м²
   const rebarFound = concFound * 0.08;
   const rebarFrame = concFrame * 0.11;
   const wallArea = perim * H * 0.75 + total * 0.4;
@@ -66,7 +75,7 @@ export function estimate(s, prices = DEFAULT_PRICES) {
   const blocks = wk === 'block' ? wallArea * 5.6 : 0;
   const cinders = wk === 'cinder' ? wallArea * 12.8 : 0;
   const cementMortar = wallArea * 0.6;
-  const cementScreed = total * 0.25;
+  const cementScreed = total * 0.4;             // 50 мм стяжка ≈ 20 кг цемент / м²
   const windows = Math.round(perim / 3) * s.floors;
   const pitVol = foot * T.pit;
 
@@ -85,8 +94,8 @@ export function estimate(s, prices = DEFAULT_PRICES) {
     bricks * prices.brick + blocks * prices.block + cinders * (prices.cinder ?? 240) + cementMortar * prices.cement,
     foot * (s.type === 'house' ? 1.3 : 1.15) * (6400 + (prices.roof ?? 2600)),
     (perim * H * 12000 + windows * prices.window) * cx,
-    total * 18000 * cx,
-    total * 22000 + cementScreed * prices.cement,
+    total * ENG_M2 * cx,
+    total * FINISH_M2 + cementScreed * prices.cement,
     total * 1500 + plot * 1200,
   ];
   const labor = [1.0, 1.0, 1.45, 1.5, 1.6, 1.4, 1.35, 1.5, 1.6, 1.3];
