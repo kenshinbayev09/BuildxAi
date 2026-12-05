@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { geometry } from './estimator.js';
 import { City } from './city.js';
-import { WATER_TIME, makeSky, makeLamps, setNightLamps, stoneFacadeTextures } from './env.js';
+import { WATER_TIME, makeSky, makeLamps, setNightLamps, stoneFacadeTextures, waterMaterial, carGeometry } from './env.js';
 
 export const STAGE_DURATION = 5;
 
@@ -276,11 +276,26 @@ function tree(x, z, s = 1, mat = MAT.leaf) {
   g.position.set(x, 0, z); return g;
 }
 
+// Қызылорда (44,85° с.е., 65,51° ш.б., UTC+5): күннің биіктігі, азимуты, шығуы мен батуы.
+// Уақыт теңдеуі және атмосфералық рефракция (−0,833°) ескеріледі — қателік бірнеше минут.
+export function solarAt(hour, date = new Date()) {
+  const d = date, doy = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5);
+  const R = Math.PI / 180, lat = 44.85 * R, dec = -23.44 * R * Math.cos(2 * Math.PI / 365 * (doy + 10));
+  const B = 2 * Math.PI / 365 * (doy - 81), eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);   // минут
+  const noon = 12 + (75 - 65.51) / 15 - eot / 60, H = (hour - noon) * 15 * R;
+  const sinEl = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H);
+  const el = Math.asin(sinEl), az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(lat) - Math.tan(dec) * Math.cos(lat));
+  const HS = Math.acos(clamp((Math.sin(-0.833 * R) - Math.sin(lat) * Math.sin(dec)) / (Math.cos(lat) * Math.cos(dec)), -1, 1)) / R / 15;
+  return { el: el / R, elR: el, az, rise: noon - HS, set: noon + HS, noon };
+}
+
 export class SiteScene {
   constructor(container) {
     this.container = container;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
+    // Бейімделгіш ажыратымдылық: әлсіз компьютерде кадр жиілігі түссе, pixel ratio азаяды (лагсыз)
+    this.dprMax = Math.min(window.devicePixelRatio || 1, 2); this.dpr = Math.min(this.dprMax, 1.5); this.perf = { acc: 0, n: 0 };
+    this.renderer.setPixelRatio(this.dpr);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     // Кинематографиялық түс: ACES тон-маппинг, жарқынырақ экспозиция
@@ -345,7 +360,12 @@ export class SiteScene {
       const b = pickBuilding(e);
       if (b && this.onBuildingClick) { this.highlight(b); this.onBuildingClick(b.userData.info); }
     });
-    dom.addEventListener('pointermove', e => { if (e.buttons) return; dom.style.cursor = (pick(e) || pickBuilding(e)) ? 'pointer' : 'grab'; });
+    let hoverT = 0;   // меңзер астындағы нысанды тексеру — 120 мс сайын бір рет (мыңдаған ғимаратта лаг болмауы үшін)
+    dom.addEventListener('pointermove', e => {
+      if (e.buttons || e.pointerType === 'touch') return;
+      const now = performance.now(); if (now - hoverT < 120) return; hoverT = now;
+      dom.style.cursor = (pick(e) || pickBuilding(e)) ? 'pointer' : 'grab';
+    });
     this.clock = new THREE.Clock();
     this.targetRot = 0; this.targetZoom = 1;
     this.anim = null;
@@ -465,7 +485,12 @@ export class SiteScene {
       // Hi-tech минимализм: алға шығып тұрған жұқа жалпақ шатыр, антрацит жиек, шыны қоршаулы терраса
       E.roof.add(box(fw + 1.8, 0.32, fd + 2.2, RENDER_W, 0, 0, 0.5), box(fw + 1.82, 0.1, fd + 2.22, FRAME_DARK, 0, 0.32, 0.5));
       const rw = Math.min(fw * 0.4, 4.5), rd = Math.min(fd * 0.45, 4);
-      E.roof.add(box(rw, 2.4, rd, RENDER_W, -fw / 2 + rw / 2 + 0.6, 0.42, -fd / 2 + rd / 2 + 0.6), box(rw - 0.6, 2.0, 0.05, WIN_OFF, -fw / 2 + rw / 2 + 0.6, 0.5, -fd / 2 + rd + 0.62));
+      { // шыны пентхаус: жұқа ақ плита, антрацит тіректер, үш жағы панорамалық шыны
+        const px = -fw / 2 + rw / 2 + 0.6, pz = -fd / 2 + rd / 2 + 0.6;
+        E.roof.add(box(rw - 0.2, 2.3, rd - 0.2, WIN_OFF, px, 0.42, pz), box(rw + 0.9, 0.22, rd + 0.9, RENDER_W, px + 0.2, 2.72, pz + 0.2), box(rw + 0.92, 0.06, rd + 0.92, FRAME_DARK, px + 0.2, 2.94, pz + 0.2));
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => E.roof.add(box(0.14, 2.3, 0.14, FRAME_DARK, px + a * (rw / 2 - 0.05), 0.42, pz + b * (rd / 2 - 0.05))));
+        E.roof.add(box(0.06, 2.3, rd - 0.2, FRAME_DARK, px, 0.42, pz));
+      }
       const rail = new THREE.MeshPhysicalMaterial({ color: 0xa9d4e2, transparent: true, opacity: 0.3, roughness: 0.05, envMapIntensity: 2 });
       E.roof.add(box(fw, 1.0, 0.05, rail, 0, 0.42, fd / 2 - 0.1), box(0.05, 1.0, fd, rail, fw / 2 - 0.1, 0.42, 0));
     } else {
@@ -479,9 +504,21 @@ export class SiteScene {
         [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => E.roof.add(box(0.25, ph + 0.4, 0.25, CAP, x + a * w * 0.42, 0.3, b * fd * 0.36)));
       });
       E.roof.add(box(Math.min(fw * 0.25, 4), 1.6, Math.min(fd * 0.3, 4), MAT.roofFlat, tw ? 0 : fw / 4, 0.3, -fd * 0.25));
+      // Түнде жанатын LED «тәж» — қалпақтың жиегі
+      E.crownMat = new THREE.MeshStandardMaterial({ color: 0xdfffb0, emissive: 0xc6ff3d, emissiveIntensity: 0, roughness: 0.4 });
+      parts.forEach(([x, w]) => E.roof.add(box(w + 1.66, 0.16, 0.16, E.crownMat, x, 0.3 + ph + 0.46, fd / 2 + 0.71), box(w + 1.66, 0.16, 0.16, E.crownMat, x, 0.3 + ph + 0.46, -fd / 2 - 0.71),
+        box(0.16, 0.16, fd + 1.44, E.crownMat, x + w / 2 + 0.81, 0.3 + ph + 0.46, 0), box(0.16, 0.16, fd + 1.44, E.crownMat, x - w / 2 - 0.81, 0.3 + ph + 0.46, 0)));
+      if (tw) {   // тікұшақ алаңы және шпиль
+        const hx = -fw / 4 - 0.3, hy = 0.3 + ph + 0.58, hr = Math.min(fw / 4, fd / 2) * 0.8;
+        E.roof.add(mesh(new THREE.CylinderGeometry(hr, hr, 0.1, 32).translate(hx, hy + 0.05, 0), MAT.steelDark));
+        const hm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.15 });
+        E.roof.add(mesh(new THREE.TorusGeometry(hr * 0.8, 0.07, 6, 40).rotateX(Math.PI / 2).translate(hx, hy + 0.11, 0), hm));
+        E.roof.add(box(0.22, 0.02, hr * 0.9, hm, hx - hr * 0.25, hy + 0.1, 0), box(0.22, 0.02, hr * 0.9, hm, hx + hr * 0.25, hy + 0.1, 0), box(hr * 0.5, 0.02, 0.22, hm, hx, hy + 0.1, 0));
+        E.roof.add(mesh(new THREE.CylinderGeometry(0.06, 0.28, 9, 8).translate(fw / 4 + 0.3, hy + 4.5, -fd * 0.15), MAT.steel));
+      }
       if (tw) {
         E.beacon = mesh(new THREE.SphereGeometry(0.35, 12, 8), new THREE.MeshStandardMaterial({ color: 0xff3b2f, emissive: 0xff2010, emissiveIntensity: 1.5 }));
-        E.beacon.position.set(fw / 4 + 0.3, 0.3 + ph + 1.1, 0); E.roof.add(E.beacon);
+        E.beacon.position.set(fw / 4 + 0.3, 0.3 + ph + 0.58 + 9.2, -fd * 0.15); E.roof.add(E.beacon);
       }
     }
     this.world.add(E.roof);
@@ -624,7 +661,8 @@ export class SiteScene {
     // Лобби витражы қалау қабырғасын жабады (алдыңғы, артқы, бүйір қасбеттер)
     const sf = mergeGeometries([new THREE.BoxGeometry(fw - 0.2, lh - 0.2, 0.06).translate(0, lh / 2, fd / 2 + 0.06), new THREE.BoxGeometry(fw - 0.2, lh - 0.2, 0.06).translate(0, lh / 2, -fd / 2 - 0.06),
       new THREE.BoxGeometry(0.06, lh - 0.2, fd - 0.2).translate(fw / 2 + 0.06, lh / 2, 0), new THREE.BoxGeometry(0.06, lh - 0.2, fd - 0.2).translate(-fw / 2 - 0.06, lh / 2, 0)]);
-    G.add(mesh(sf, WIN_OFF));
+    E.lobbyMat = WIN_OFF.clone(); E.lobbyMat.emissive = new THREE.Color(0xffc98a); E.lobbyMat.emissiveIntensity = 0;   // түнде лобби жылы жарықпен жанады
+    G.add(mesh(sf, E.lobbyMat));
     this.world.add(G);
   }
   // Hi-tech үй: ақ сылақ қабығы, антрацит «портал» жақтау, ағаш ламельдер, қараңғы цоколь
@@ -655,6 +693,22 @@ export class SiteScene {
     if (hedges.length) G.add(mesh(mergeGeometries(hedges), HEDGE));
     if (lawns.length) G.add(mesh(mergeGeometries(lawns), MAT.lawn));
     if (posts.length) G.add(mesh(mergeGeometries(posts), new THREE.MeshStandardMaterial({ color: 0xfff1d0, emissive: 0xffd28a, emissiveIntensity: 0.9 })));
+    if (type === 'house') {
+      // Артқы аулада: ағаш террасасы бар бассейн және шезлонгтар; кіреберісте көлік
+      const back = L2 - fd / 2, pw = Math.min(fw * 0.5, 7), pd = Math.min(back - 2.6, 3.4);
+      if (pd >= 2) {
+        const pz = -fd / 2 - 1.3 - pd / 2, px = fw / 2 - pw / 2 - 0.5;
+        G.add(box(pw + 2.4, 0.12, pd + 1.6, MAT.wood, px - 0.4, 0.02, pz));
+        G.add(box(pw + 0.3, 0.16, pd + 0.3, RENDER_W, px, 0.04, pz));
+        const water = mesh(new THREE.PlaneGeometry(pw, pd).rotateX(-Math.PI / 2), waterMaterial(0x2aa7c9)); water.position.set(px, 0.21, pz); water.receiveShadow = true; G.add(water);
+        [0, 1].forEach(k => { const lx = px - pw / 2 - 0.9, lz = pz - pd / 2 + 0.7 + k * 1.1; G.add(box(0.7, 0.3, 1.8, RENDER_W, lx, 0.14, lz).rotateY(Math.PI / 2), box(0.7, 0.35, 0.08, RENDER_W, lx + 0.8, 0.44, lz)); });
+      }
+      if (L2 - fd / 2 > 6 && W2 - 2 > 2) {
+        const car = new THREE.Mesh(carGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x1d2a3a, roughness: 0.25, metalness: 0.6 }));
+        car.castShadow = true; car.scale.setScalar(0.92); car.rotation.y = Math.PI / 2; car.position.set(-Math.min(fw / 2, W2 - 2.2) + 1.2, 0.05, fd / 2 + 3.4);
+        G.add(car, box(2.4, 0.04, 5.2, PAVE, car.position.x, 0.02, car.position.z));
+      }
+    }
     return G;
   }
   // Алаңдағы жарық: көше шамдары және прожектор мачталары
@@ -687,6 +741,8 @@ export class SiteScene {
       if (E.lamps) setNightLamps(E.lamps, f);
       const site = E.floods?.visible;
       E.spots?.forEach(({ sp, lampMat }) => { sp.intensity = site ? f * 2.6 : 0; lampMat.emissiveIntensity = site ? f * 3 : 0; });
+      if (E.crownMat) E.crownMat.emissiveIntensity = this.stage >= 6 ? 0.2 + f * 2.2 : 0;
+      if (E.lobbyMat) E.lobbyMat.emissiveIntensity = this.stage >= 9 ? f * 0.55 : 0;
       if (E.curtainMat) E.curtainMat.emissiveIntensity = (this.stage >= 9 ? 0.25 + f * 0.9 : 0) * (this.stage === 9 ? this.p : 1);
     }
     this.city?.setNight?.(f);
@@ -1075,15 +1131,7 @@ export class SiteScene {
   setWeather(kind) { this.wx.kind = kind; this.wx.seeded = false; this.applyLighting(); }
   // Аспан, күн, жарық: ауа райы × тәулік уақыты
   // Қызылордадағы күн: биіктігі (°) және азимуты (оңтүстіктен батысқа, рад) — астрономиялық формула
-  solar(hour = this.hour ?? 13) {
-    const d = new Date(), doy = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5);
-    const lat = 44.85 * Math.PI / 180, dec = -23.44 * Math.PI / 180 * Math.cos(2 * Math.PI / 365 * (doy + 10));
-    const noon = 12 + (75 - 65.51) / 15, H = (hour - noon) * 15 * Math.PI / 180;
-    const sinEl = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H);
-    const el = Math.asin(sinEl), az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(lat) - Math.tan(dec) * Math.cos(lat));
-    const HS = Math.acos(Math.max(-1, Math.min(1, -Math.tan(lat) * Math.tan(dec)))) * 180 / Math.PI / 15;
-    return { el: el * 180 / Math.PI, elR: el, az, rise: noon - HS, set: noon + HS };
-  }
+  solar(hour = this.hour ?? 13) { return solarAt(hour); }
   setHour(h) { this.hour = ((h % 24) + 24) % 24; this.applyLighting(); }
   setTime(kind) { const S = this.solar(); this.setHour({ day: 13, evening: S.set - 0.15, night: 22.5 }[kind] ?? 13); }
   // Аспан, күн, жарық: ауа райы × күннің нақты биіктігі (жүгірткімен жылжиды)
@@ -1190,10 +1238,20 @@ export class SiteScene {
     const t = this.controls.target, p = this.camera.position, v = p.clone().sub(t);
     p.copy(t).add(v.setLength(clamp(v.length() * f, this.controls.minDistance, this.controls.maxDistance)));
   }
-  snapshot() { return this.renderer.domElement.toDataURL('image/png'); }
+  snapshot() { this.renderer.render(this.scene, this.camera); return this.renderer.domElement.toDataURL('image/png'); }
+  adaptQuality(dt) {
+    const P = this.perf; P.acc += dt; P.n++;
+    if (P.acc < 2) return;
+    const ft = P.acc / P.n; P.acc = 0; P.n = 0;          // 2 секундтағы орташа кадр уақыты
+    let d = this.dpr;
+    if (ft > 1 / 32 && d > 0.75) d = Math.max(0.75, d - 0.25);
+    else if (ft < 1 / 55 && d < this.dprMax) d = Math.min(this.dprMax, d + 0.25);
+    if (d !== this.dpr) { this.dpr = d; this.renderer.setPixelRatio(d); this.resize(); }
+  }
 
   tick() {
-    const dt = Math.min(this.clock.getDelta(), 0.05), t = this.clock.elapsedTime;
+    const raw = this.clock.getDelta(), dt = Math.min(raw, 0.05), t = this.clock.elapsedTime;
+    if (raw < 0.5) this.adaptQuality(raw);
     if (this.anim) {
       this.anim.t += dt;
       const p = Math.min(1, this.anim.t / STAGE_DURATION);

@@ -1,12 +1,12 @@
 // Басты модуль: күй, интерфейс, 3D-сахна, қимылдар және ЖИ-агент арасындағы байланыс.
-import { SiteScene } from './scene.js';
+import { SiteScene, solarAt } from './scene.js';
 import { City } from './city.js';
 import { OsmCity, loadMapData, toMapData, saveToCache } from './osm.js';
 import { MiniViewer } from './mini.js';
 import { Sound } from './sound.js';
 import { CATALOG, MAT_SOURCES } from './materials.js';
 import { GestureController } from './gestures.js';
-import { TYPES, STAGES, DEFAULT_PRICES, clamp, estimate, schedule, trainModel, parseSmeta, SAMPLE_SMETA } from './estimator.js';
+import { TYPES, STAGES, DEFAULT_PRICES, CALIB, MARKET, clamp, estimate, schedule, trainModel, parseSmeta, SAMPLE_SMETA } from './estimator.js';
 
 const $ = (id) => document.getElementById(id);
 const LOC = 'kk-KZ', NUM = 'ru-RU';   // қазақша сан жазуы: мыңдық — бос орын, ондық — үтір (ru-RU-мен бірдей, барлық браузерде бар)
@@ -143,7 +143,7 @@ function rebuild(camera = 'keep') {
   syncInputs();
   scene.setup(state, camera);
   const e = estimate(state, prices);
-  $('footHint').textContent = `Құрылыс дағы ${num(e.fw)}×${num(e.fd)} м (шекарадан 3 м шегініс), ғимарат ауданы ${num(e.area)} м². Учаске ${num(state.W * state.L)} м² — 2500 м²-ге дейін.`;
+  $('footHint').textContent = `Ғимарат табаны ${num(e.fw)}×${num(e.fd)} м (шекарадан 3 м шегініс), ғимарат ауданы ${num(e.area)} м². Учаске ${num(state.W * state.L)} м² — 2500 м²-ге дейін.`;
   renderStage();
   renderAgent();
 }
@@ -303,7 +303,7 @@ function renderAgent() {
   const spent = e.stageCost.slice(0, state.stage).reduce((a, b) => a + b, 0);
   $('stageCosts').innerHTML = STAGES.map((s, i) => {
     const cls = i + 1 < state.stage ? 'done' : i + 1 === state.stage ? 'now' : '';
-    return `<div class="sc ${cls}"><span>${i + 1}. ${s.name}</span><span>${fmtM(e.stageCost[i])}</span><div class="bar"><i style="width:${e.stageCost[i] / maxC * 100}%"></i></div></div>`;
+    return `<div class="sc ${cls}" data-s="${i + 1}" title="Осы кезеңге өту"><span>${i + 1}. ${s.name}</span><span>${fmtM(e.stageCost[i])}</span><div class="bar"><i style="width:${e.stageCost[i] / maxC * 100}%"></i></div></div>`;
   }).join('') + `<p class="hint">Ағымдағы кезеңге дейін игерілді: <b style="color:var(--ink)">${fmtM(spent)}</b> / ${fmtM(e.total)} (${Math.round(spent / e.total * 100)} %)</p>`;
 
   const m = e.mats;
@@ -329,11 +329,39 @@ function renderAgent() {
   $('cmp').innerHTML = ['house', 'complex', 'tower'].map(t => {
     const st = { ...state, type: t, floors: t === state.type ? state.floors : TYPES[t].def, workers: t === state.type ? state.workers : TYPES[t].crew };
     const ee = estimate(st, prices), ss = schedule(st), dd = Math.round((ss[9].to - ss[0].from) / 864e5);
-    return `<tr class="${t === state.type ? 'on' : ''}" data-t="${t}"><td>${TYPES[t].name} · ${st.floors} қабат<br><small style="color:var(--muted)">${num(ee.area)} м² · ${(dd / 30).toFixed(1).replace('.', ',')} ай</small></td><td>${fmtM(ee.total * (1 + prices.inflation / 100))}</td></tr>`;
+    return `<tr class="${t === state.type ? 'on' : ''}" data-t="${t}"><td>${TYPES[t].name} · ${st.floors} қабат<br><small style="color:var(--muted)">${num(ee.area)} м² · ${(dd / 30).toFixed(1).replace('.', ',')} ай</small></td><td>${fmtM(ee.total)}</td></tr>`;
   }).join('');
   renderInsights(e, pm, diff, sch);
+  renderInvest(e, days);
   renderPick();
 }
+// Кезең жолын басу — сол кезеңге бірден өту
+$('stageCosts').addEventListener('click', (ev) => {
+  const r = ev.target.closest('.sc[data-s]'); if (!r) return;
+  stopPlay(); if (scene.mode === 'city') scene.goSite(false);
+  scene.anim = null; goStage(+r.dataset.s, false); renderStage();
+});
+
+// ---------- Инвестор үшін: түсім, пайда және өтелу ----------
+let sellM2 = MARKET.perM2;
+function invest(e, days) {
+  const share = state.type === 'house' ? 1 : 0.8;      // пәтерлерде сатылатын аудан ≈ 80 % (подъезд, баспалдақ, лифт шахталары)
+  const area = e.area * share, rev = area * sellM2, profit = rev - e.total, roi = profit / e.total * 100;
+  const yrs = Math.max(days / 365, 0.25);
+  return { share, area, rev, profit, roi, annual: roi / yrs, breakEven: e.total / area, yrs };
+}
+function renderInvest(e, days) {
+  const v = invest(e, days), pct = (x) => (x > 0 ? '+' : '') + x.toFixed(0) + ' %';
+  const house = state.type === 'house';
+  $('invest').innerHTML = `<div class="total"><div><small>${house ? 'Үйдің нарықтық құны' : 'Сатудан түсім'}</small><strong>${fmtM(v.rev)}</strong></div>`
+    + `<div><small>${house ? 'Өзің салсаң — үнем' : 'Пайда (салықсыз)'}</small><strong style="color:${v.profit >= 0 ? 'var(--accent)' : '#ff8a7a'}">${fmtM(v.profit)}</strong></div></div>`
+    + `<table class="mats"><tr><td>Сатылатын аудан</td><td>${num(v.area)} м² (${Math.round(v.share * 100)} %)</td></tr>`
+    + `<tr><td>Шығынсыздық бағасы</td><td>${fmt(v.breakEven)} / м²</td></tr>`
+    + `<tr><td>${house ? 'Үнем, құнына шаққанда' : 'Табыстылық (ROI)'}</td><td>${pct(v.roi)}${house || v.yrs < 1 ? '' : ` · жылына ≈ ${pct(v.annual)}`}</td></tr></table>`
+    + `<label class="invIn">Сату бағасы, ₸/м² <input type="number" id="sellM2" min="0" step="1000" value="${Math.round(sellM2)}"></label>`
+    + `<p class="hint">Әдепкі баға — Қызылордадағы жаңа үйлердің орташа бағасы ${num(MARKET.perM2)} ₸/м² (<a href="${MARKET.src}" target="_blank" rel="noopener">${MARKET.name}, ${MARKET.period}</a>). Жер, жобалау, салық және несие пайызы ескерілмеген — бағдарлы есеп.</p>`;
+}
+$('invest').addEventListener('change', (ev) => { if (ev.target.id === 'sellM2') { const v = +ev.target.value; if (v > 0) { sellM2 = v; renderAgent(); } } });
 document.getElementById('cmp').addEventListener('click', (ev) => { const tr = ev.target.closest('tr'); if (tr && tr.dataset.t !== state.type) setType(tr.dataset.t); });
 
 function renderInsights(e, pm, diff, sch) {
@@ -341,6 +369,8 @@ function renderInsights(e, pm, diff, sch) {
   const [, wFloor, wLogA, wCx, wTw] = model.w;
   out.push(`Ұқсас жобалар моделі (R² = ${model.r2.toFixed(2).replace('.', ',')}, ${model.n} жоба): әр қосымша қабат 1 м² бағасын ${wFloor > 0 ? '+' : ''}${fmt(wFloor)} өзгертеді.`);
   out.push(`Ауқым әсері: аудан екі есе өскенде 1 м² бағасы ${fmt(wLogA * Math.log(2))} өзгереді.`);
+  { const d = (e.perM2 / CALIB.perM2 - 1) * 100;
+    out.push(`ҰСБ деректері: Қызылорда облысында 1 м² тұрғын үй салудың орташа нақты құны — ${fmt(CALIB.perM2)} (${CALIB.period}). Біздің есеп: ${fmt(e.perM2)} (${d > 0 ? '+' : ''}${d.toFixed(0)} %).`); }
   const top = e.stageCost.indexOf(Math.max(...e.stageCost));
   out.push(`Ең қымбат кезең — «${STAGES[top].name}»: бюджеттің ${Math.round(e.stageCost[top] / e.total * 100)} %.`);
   const found = e.stageCost[2] + e.stageCost[3];
@@ -526,19 +556,6 @@ $('mpBody').addEventListener('click', (e) => {
 $('btnMats').addEventListener('click', () => { $('matPick').hidden = !$('matPick').hidden; $('btnMats').classList.toggle('on', !$('matPick').hidden); renderPick(); });
 $('mpClose').addEventListener('click', () => { $('matPick').hidden = true; $('btnMats').classList.remove('on'); });
 
-// ---------- QR-код: жазылар алқасы жобаны өз телефонында ашады ----------
-$('btnQr').addEventListener('click', () => {
-  const url = location.href.split('#')[0] + '#p=' + shareData();
-  try {
-    const q = window.qrcode(0, 'L'); q.addData(url); q.make();
-    $('qrImg').innerHTML = q.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
-  } catch (err) { $('qrImg').textContent = 'QR жасалмады: ' + err.message; }
-  $('qrNote').textContent = location.protocol.startsWith('http') && !/localhost|127\.0\.0\.1/.test(location.host)
-    ? url.split('#')[0] : 'Ескерту: QR телефонда ашылуы үшін қосымшаны интернеттегі сайттан (GitHub Pages) ашыңыз.';
-  $('qrModal').hidden = false; sound.tick?.();
-});
-$('qrClose').addEventListener('click', () => { $('qrModal').hidden = true; });
-$('qrModal').addEventListener('click', (e) => { if (e.target.id === 'qrModal') $('qrModal').hidden = true; });
 
 // ---------- Құрылыс бейнесі: 10 кезеңді жазып, .webm жүктеу ----------
 let rec = null;
@@ -581,18 +598,16 @@ function toast(msg) {
 
 // ---------- Тәулік уақыты: Қызылорданың нақты күн шығуы/батуы бойынша ----------
 let todMode = 'auto';
-function kzoClock() {           // Қызылорда уақыты (UTC+5)
+function kzoClock() {           // Қызылорда уақыты (UTC+5) + күннің шығуы/батуы
   const d = new Date(), h = (d.getUTCHours() + 5 + d.getUTCMinutes() / 60) % 24;
-  const doy = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5);
-  const lat = 44.85 * Math.PI / 180, dec = -23.44 * Math.PI / 180 * Math.cos(2 * Math.PI / 365 * (doy + 10));
-  const H = Math.acos(Math.max(-1, Math.min(1, -Math.tan(lat) * Math.tan(dec)))) * 180 / Math.PI / 15;  // жарты күн ұзақтығы, сағ
-  const noon = 12 + (75 - 65.51) / 15;                                                                   // күн тал түсі ≈ 12:38
-  return { h, rise: noon - H, set: noon + H };
+  const S = solarAt(h, d);
+  return { h, rise: S.rise, set: S.set };
 }
 function todNow() { return scene.tod || 'day'; }
 const hm = (x) => { x = ((x % 24) + 24) % 24; const H = Math.floor(x), M = Math.round((x - H) * 60); return `${String(M === 60 ? H + 1 : H).padStart(2, '0')}:${String(M % 60).padStart(2, '0')}`; };
 function applyTod() {
   const { h, rise, set } = kzoClock(), names = { day: 'күндіз', evening: 'кеш', night: 'түн' };
+  const nm = (t, x) => t === 'evening' && x < 12 ? 'таң' : names[t];
   const hour = todMode === 'auto' ? h : todMode === 'day' ? 13 : todMode === 'evening' ? set - 0.15 : todMode === 'night' ? 22.5 : +$('hour').value;
   scene.setHour(hour);
   const t = scene.tod;
@@ -600,7 +615,7 @@ function applyTod() {
   $('sunIcon').textContent = t === 'night' ? '🌙' : t === 'evening' ? '🌇' : '☀️';
   $('btnNight').textContent = t === 'night' ? '☀️' : '🌙';
   document.querySelectorAll('#todSeg button').forEach(b => b.classList.toggle('on', b.dataset.d === todMode));
-  $('todHint').textContent = (todMode === 'auto' ? `Авто: Қызылордада қазір ${hm(h)} → ${names[t]}. ` : `Уақыт ${hm(hour)} → ${names[t]}. `)
+  $('todHint').textContent = (todMode === 'auto' ? `Авто: Қызылордада қазір ${hm(h)} → ${nm(t, h)}. ` : `Уақыт ${hm(hour)} → ${nm(t, hour)}. `)
     + `Күн шығуы ≈ ${hm(rise)}, батуы ≈ ${hm(set)}. Сахнадағы жүгірткімен күнді жылжытыңыз.`;
   renderAgent();
 }
@@ -636,7 +651,7 @@ $('btnCsv').addEventListener('click', () => {
     '',
     R('Материал', 'Саны', 'Бірлік', 'Бағасы, ₸', 'Сомасы, ₸'),
     R('Бетон', Math.round(m.concrete), 'м³', prices.concrete, Math.round(m.concrete * prices.concrete * k)),
-    R('Арматура', m.rebar.toFixed(1), 'т', prices.rebar, Math.round(m.rebar * prices.rebar * k)),
+    R('Арматура', m.rebar.toFixed(1).replace('.', ','), 'т', prices.rebar, Math.round(m.rebar * prices.rebar * k)),
     R('Цемент', Math.round(m.cement), 'қап', prices.cement, Math.round(m.cement * prices.cement * k)),
     m.bricks ? R('Кірпіш', Math.round(m.bricks), 'дана', prices.brick, Math.round(m.bricks * prices.brick * k)) : m.cinders ? R('Шлакоблок', Math.round(m.cinders), 'дана', prices.cinder, Math.round(m.cinders * prices.cinder * k)) : R('Газоблок', Math.round(m.blocks), 'дана', prices.block, Math.round(m.blocks * prices.block * k)),
     R('Терезелер', Math.round(m.windows), 'дана', prices.window, Math.round(m.windows * prices.window * k)),
@@ -651,6 +666,75 @@ $('btnCsv').addEventListener('click', () => {
     document.body.appendChild(a); a.click(); a.remove();
     toast('Смета CSV файлы ретінде жүктелді');
   } catch { toast('Браузер файлды сақтауға рұқсат бермеді'); }
+});
+
+// ---------- Есеп (PDF): жаңа бетте басып шығаруға дайын құжат ----------
+$('btnReport').addEventListener('click', () => {
+  const w = window.open('', '_blank');
+  if (!w) return toast('Браузер жаңа терезені бұғаттады — қалқымалы терезелерге рұқсат беріңіз');
+  const e = estimate(state, prices), sch = schedule(state), m = e.mats, k = 1 + prices.inflation / 100;
+  const days = Math.round((sch[9].to - sch[0].from) / 864e5), pm = model.predict(state.type, state.floors, e.area) * k;
+  const inv = invest(e, days), c = co2Of(m), img = scene.mode === 'site' ? scene.snapshot() : (scene.goSite(false), scene.snapshot());
+  const d = new Date(), today = `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;
+  const T = (rows) => `<table>${rows.map(r => `<tr>${r.map((x, i) => `<td${i ? ' class="r"' : ''}>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+  const wallRow = m.bricks ? ['Кірпіш', num(m.bricks) + ' дана', fmt(m.bricks * prices.brick * k)] : m.cinders ? ['Шлакоблок', num(m.cinders) + ' дана', fmt(m.cinders * prices.cinder * k)] : ['Газоблок', num(m.blocks) + ' дана', fmt(m.blocks * prices.block * k)];
+  w.document.write(`<!DOCTYPE html><html lang="kk"><head><meta charset="UTF-8"><title>BuildxAi — есеп</title><style>
+    body{font:13px/1.45 Inter,Arial,sans-serif;color:#111;max-width:820px;margin:24px auto;padding:0 18px}
+    h1{font-size:24px;margin:0}h1 span{color:#5a8a00}h2{font-size:15px;margin:22px 0 6px;border-bottom:2px solid #c6ff3d;padding-bottom:3px}
+    .sub{color:#555;margin:2px 0 14px}img{width:100%;border-radius:10px;border:1px solid #ddd}
+    table{width:100%;border-collapse:collapse}td{padding:4px 6px;border-bottom:1px solid #eee}td.r{text-align:right;white-space:nowrap}
+    .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.kpi div{background:#f4f7ec;border-radius:8px;padding:8px}.kpi b{display:block;font-size:17px}
+    .note{color:#666;font-size:11px}button{margin:10px 0;padding:8px 14px;font-weight:700;border-radius:8px;border:0;background:#c6ff3d;cursor:pointer}
+    @media print{button{display:none}body{margin:0}}</style></head><body>
+    <button onclick="print()">Басып шығару / PDF сақтау</button>
+    <h1>Buildx<span>Ai</span> — құрылыс жобасының есебі</h1>
+    <p class="sub">${TYPES[state.type].name} · ${state.floors} қабат · учаске ${state.W}×${state.L} м · Қызылорда · ${today}</p>
+    <img src="${img}" alt="3D көрініс">
+    <div class="kpi"><div>Смета<b>${fmtM(e.total)}</b></div><div>1 м²<b>${fmt(e.perM2)}</b></div><div>Мерзім<b>${days} күн</b></div><div>CO₂e<b>${num(c.total / 1000, 1)} т</b></div></div>
+    <h2>Негізгі көрсеткіштер</h2>${T([
+      ['Ғимарат ауданы', num(e.area) + ' м²'], ['Ғимарат табаны', `${num(e.fw)}×${num(e.fd)} м`], ['Бригада', state.workers + ' адам'],
+      ['Ұқсас жобалар моделінің болжамы', fmtM(pm * e.area)], ['ҰСБ: Қызылорда облысында 1 м² орташа құны (' + CALIB.period + ')', fmt(CALIB.perM2)],
+      ['«Егер» сценарийі: баға өсімі', prices.inflation + ' %']])}
+    <h2>Кезеңдер: құны және кесте</h2>${T([['<b>Кезең</b>', '<b>Жұмыс + қату</b>', '<b>Мерзімі</b>', '<b>Құны</b>'], ...STAGES.map((s, i) => [`${i + 1}. ${s.name}`, `${sch[i].work}${sch[i].wait ? ' + ' + sch[i].wait : ''} күн`, `${dfmt(sch[i].from)} – ${dfmt(sch[i].to)}`, fmtM(e.stageCost[i])])])}
+    <h2>Материалдар</h2>${T([['Бетон', num(m.concrete) + ' м³', fmt(m.concrete * prices.concrete * k)], ['Арматура', num(m.rebar, 1) + ' т', fmt(m.rebar * prices.rebar * k)], ['Цемент', num(m.cement) + ' қап', fmt(m.cement * prices.cement * k)], wallRow, ['Терезелер', num(m.windows) + ' дана', fmt(m.windows * prices.window * k)]])}
+    <h2>Көміртегі ізі (ICE v3, A1–A3)</h2>${T(c.parts.map(([n, v]) => [n, num(v / 1000, 1) + ' т CO₂e']))}
+    <h2>Инвестор үшін</h2>${T([['Сату бағасы', fmt(sellM2) + ' / м²'], ['Сатылатын аудан', num(inv.area) + ' м²'], [state.type === 'house' ? 'Нарықтық құны' : 'Түсім', fmtM(inv.rev)], [state.type === 'house' ? 'Өзің салсаң — үнем' : 'Пайда (салықсыз)', fmtM(inv.profit)], ['Шығынсыздық бағасы', fmt(inv.breakEven) + ' / м²'], ['ROI', inv.roi.toFixed(0) + ' %']])}
+    <p class="note">Бағдарлы есеп, оқу мақсатында. Материал бағалары — satu.kz / olx.kz хабарландырулары (2026). 1 м² құны — ҚР ҰСБ (bes.media арқылы). Сату бағасы — ${MARKET.name}, ${MARKET.period}. CO₂ коэффициенттері — ICE Database v3. Жер, жобалау, салық және несие ескерілмеген. BuildxAi · Innofest Qyzylorda 2026.</p>
+    </body></html>`);
+  w.document.close();
+  toast('Есеп жаңа бетте ашылды — «Басып шығару / PDF сақтау»');
+});
+
+// ---------- Дауыспен басқару (Web Speech API, қазақша) ----------
+let voice = null;
+const VOICE = [
+  [/келес|алға|салу|далее|след/, () => next()],
+  [/артқа|кері|назад/, () => prev()],
+  [/тоқта|стоп|stop/, () => stopPlay()],
+  [/авто/, () => $('btnPlay').click()],
+  [/түн|ночь/, () => { todMode = 'night'; applyTod(); }],
+  [/күндіз|күн|день/, () => { todMode = 'day'; applyTod(); }],
+  [/зәулім|мұнара|небоскр|башн/, () => setType('tower')],
+  [/кешен|түк|жк|комплекс/, () => setType('complex')],
+  [/үй|дом/, () => setType('house')],
+  [/карта/, () => $('btnMap').click()],
+  [/презентац/, () => togglePresent()],
+  [/қайта|заново|сначала/, () => $('btnReset').click()],
+];
+$('btnVoice').addEventListener('click', () => {
+  if (voice) { voice.stop(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return toast('Бұл браузер дауысты танымайды (Chrome немесе Edge пайдаланыңыз)');
+  const r = new SR(); r.lang = 'kk-KZ'; r.continuous = true; r.interimResults = false;
+  r.onresult = (ev) => {
+    const said = ev.results[ev.results.length - 1][0].transcript.toLowerCase().trim();
+    const hit = VOICE.find(([re]) => re.test(said));
+    if (hit) { hit[1](); toast('🎤 «' + said + '»'); } else toast('🎤 «' + said + '» — команда танылмады');
+  };
+  r.onerror = (ev) => { toast(ev.error === 'not-allowed' ? 'Микрофонға рұқсат берілмеді' : 'Дауыс: ' + ev.error); };
+  r.onend = () => { voice = null; $('btnVoice').classList.remove('on'); };
+  try { r.start(); voice = r; $('btnVoice').classList.add('on'); toast('🎤 Тыңдап тұрмын: «келесі», «артқа», «түн», «авто», «зәулім»…'); }
+  catch (err) { toast('Дауыс қосылмады: ' + err.message); }
 });
 
 // ---------- Дыбыс және заставка ----------
